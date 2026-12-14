@@ -100,4 +100,4 @@ function apply(ctx) {
 }
 
 export { apply, inject, name }
-export default { name, inject, apply }
+
