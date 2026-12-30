@@ -1,6 +1,6 @@
 {
   "name": "dsh-doxygen",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Doxygen comment generator and maintainer for C/C++ (including Qt) sources, shipped as a DeepSeek Harness skill bundle.",
   "type": "module",
   "license": "MIT",
@@ -45,12 +45,24 @@
     "url": "git+https://github.com/FantastyQAQ/dsh-doxygen.git"
   },
   "engines": {
-    "node": "^22.19.0 || >=24",
-    "dsh": "^0.3.0-rc.1"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    }
   },
   "dsh": {
+    "manifestVersion": 1,
+    "kind": "plugin",
     "bundle": {
       "patch": "./cordis.patch.yml"
-    }
+    },
+    "capabilities": ["fs:read", "subprocess"],
+    "labels": []
   }
 }

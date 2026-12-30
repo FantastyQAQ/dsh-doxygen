@@ -72,6 +72,7 @@ node "${SKILL_DIR}/scripts/check_env.mjs"
 - 用户装好后，重新执行 `check_env.mjs` 确认 ✅；提示块是注册时生成的，重启会话才会刷新。
 - Python 不在 PATH 上（venv / conda / 绿色版）时，让用户设置 `DOXYGEN_PYTHON=<解释器绝对路径>`
   后重启会话，或在命令里直接写该绝对路径。
+- 若提示块给出的解释器命令不是 `python`（如 `py -3` 或 `python3`），下文示例中的 `python` 一律替换为该命令。
 
 `check_env.mjs` 本身是 Node 脚本（DSH 自带 Node），所以**在没有 Python 的机器上也能运行**——
 这正是它能用来检测「没有 Python」的前提。
@@ -89,7 +90,7 @@ node "${SKILL_DIR}/scripts/check_env.mjs"
    python "${SKILL_DIR}/scripts/parse_function.py" --file "$FILE" --line "$LINE" --body-lines 30
    ```
 
-   PowerShell 下若管道/编码不稳，可先落临时文件再读；不要用 `python3`（Windows 上是别名陷阱，直接写 `python`）。
+   PowerShell 下若管道/编码不稳，可先落临时文件再读；解释器命令以环境自检块给出的为准。
 3. 读取返回的 JSON：`name`、`return_type`、`params[]`、`start_line`、`signature`、`fingerprint`，以及可选的 `body_snippet`（前 30 行源码）。
 4. 参数方向：脚本已按[参数方向判断规则](#参数方向判断规则)给出每个参数的 `direction`，**直接沿用**；仅当规则明显不适用（如 `out` 缓冲区被规则判成 `in`）时由你覆盖。
 5. 按[描述生成提示词](#描述生成提示词)基于签名 + `body_snippet` 写 `brief` / 各参数说明 / `return_desc`，产出一份 JSON。
@@ -97,7 +98,7 @@ node "${SKILL_DIR}/scripts/check_env.mjs"
 
    ```bash
    python "${SKILL_DIR}/scripts/gen_doxygen.py" \
-     --file "$FILE" --line "$LINE" --kind fun --doc /tmp/doc.json --diff
+     --file "$FILE" --line "$LINE" --kind fun --doc doc.json --diff
    ```
 
 7. 脚本会自动判断函数上方是否已有 Doxygen 块，并给出 `status`：
@@ -460,6 +461,7 @@ python "${SKILL_DIR}/scripts/install_snippets.py" --uninstall --apply
 - 目标文件是 `<IDE 用户目录>\snippets\cpp.json`，**合并**而非覆盖，写入前自动备份 `cpp.json.bak-<时间戳>`。
 - 片段按语言作用域生效：`cpp.json` 只对 `.cpp` / `.cc` / `.cxx` 生效；要给 `.c` / `.h` 用需另行并入同目录的 `c.json`。
 - 只改这一个片段文件，不动 `settings.json`。
+- 自动探测仅支持 Windows（读取 `%APPDATA%`）；macOS / Linux 请用 `--target <file>` 显式指定目标文件。
 
 `references/examples.md` 是完整的「前后对照」示例（文件头 / 函数 / in,out 参数 / 模块分组 / 尾随注释 / Qt 信号槽），拿不准排版时先看它。
 
@@ -470,7 +472,7 @@ python "${SKILL_DIR}/scripts/install_snippets.py" --uninstall --apply
 
 | 方式 | 做法 |
 |---|---|
-| DSH 插件 | `dsh plugin add github:FantastyQAQ/dsh-doxygen` —— 仓库根的 `package.json` 声明了 `dsh.bundle`，`index.js` 注册本技能并注入「运行时路径」 |
+| DSH 插件 | `dsh plugin --profile desktop add github:FantastyQAQ/dsh-doxygen` —— 仓库根的 `package.json` 声明了 `dsh.bundle`，`index.js` 注册本技能并注入「运行时路径」 |
 | 手工安装 | 把整个目录复制到下表任一个技能目录（目录名用 `doxygen-comment`） |
 
 | 宿主 | 技能目录 |
@@ -479,7 +481,7 @@ python "${SKILL_DIR}/scripts/install_snippets.py" --uninstall --apply
 | Claude Code | `~/.claude/skills/doxygen-comment/`，或工程的 `.claude/skills/` |
 | CodeBuddy CN / WorkBuddy | `~/.codebuddy/skills/doxygen-comment/`、`~/.workbuddy/skills/doxygen-comment/` |
 
-**升级方式**：插件安装重新执行上面的 `dsh plugin add`；手工安装用新版本整目录覆盖。
+**升级方式**：插件安装重新执行上面的 `dsh plugin --profile <name> add`；手工安装用新版本整目录覆盖。
 两种方式都要让 `SKILL.md` 与 `scripts/`、`assets/`、`references/` 一起更新，避免模板和脚本版本对不上。
 
 源码仓库：<https://github.com/FantastyQAQ/dsh-doxygen>（仓库名 `dsh-doxygen`，技能目录名仍用 `doxygen-comment`）。

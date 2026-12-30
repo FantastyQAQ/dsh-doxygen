@@ -284,8 +284,8 @@ python scripts/install_snippets.py --uninstall --apply    # remove the snippets 
 - Snippets are scoped per language: `cpp.json` only applies to `.cpp/.cc/.cxx`; to use them in `.c/.h`
   you must merge them into `c.json` in the same directory.
 - Only that one snippet file is touched; `settings.json` is left alone.
-- CodeBuddy CN, VS Code, CodeBuddy, Cursor and Windsurf can be detected automatically; `--target <file>`
-  picks a path explicitly.
+- CodeBuddy CN, VS Code, CodeBuddy, Cursor and Windsurf can be detected automatically on Windows
+  (it reads `%APPDATA%`); on other platforms pass `--target <file>` explicitly.
 
 ## Usage notes
 
@@ -301,6 +301,7 @@ python scripts/install_snippets.py --uninstall --apply    # remove the snippets 
 
 ## Compatibility
 
+- DSH plugin bundle: `engines.dsh` `>=0.2.0-rc.1` (verified on DSH 0.4.0-rc.2), Node `^24.22.3 || >=26.13.1`.
 - Python 3.10+, on Windows / Linux / macOS (the scripts handle Windows console encoding).
 - C/C++ sources; Qt projects work as-is (`signals:`/`slots:` regions are covered).
 - Host-agnostic: any agent with Bash plus file read/write tools can drive it — no specific IDE or
@@ -582,7 +583,7 @@ python scripts/install_snippets.py --uninstall --apply   # 撤销
 - 目标文件是 `<IDE 用户目录>\snippets\cpp.json`，**合并**而非覆盖，写入前自动备份 `cpp.json.bak-<时间戳>`。
 - 片段按语言作用域生效：`cpp.json` 只对 `.cpp/.cc/.cxx` 生效，要给 `.c/.h` 用需另行并入同目录的 `c.json`。
 - 只改这一个片段文件，不动 `settings.json`。
-- 支持探测 CodeBuddy CN、VS Code、CodeBuddy、Cursor、Windsurf；也可用 `--target <file>` 指定路径。
+- Windows 下可自动探测 CodeBuddy CN、VS Code、CodeBuddy、Cursor、Windsurf（读取 `%APPDATA%`）；其他平台请用 `--target <file>` 指定路径。
 
 ### 使用注意
 
@@ -594,6 +595,7 @@ python scripts/install_snippets.py --uninstall --apply   # 撤销
 
 ### 兼容性
 
+- DSH 插件包：`engines.dsh` `>=0.2.0-rc.1`（已在 DSH 0.4.0-rc.2 验证），Node `^24.22.3 || >=26.13.1`。
 - Python 3.10+，Windows / Linux / macOS 均可（脚本对 Windows 控制台编码做了处理）。
 - C/C++ 源码；Qt 工程可直接用（`signals:`/`slots:` 区域已覆盖）。
 - 宿主无关：只要有 Bash + 文件读写工具即可驱动，不依赖特定 IDE 或插件。

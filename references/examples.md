@@ -62,10 +62,10 @@ int decode_apdu(const uint8_t* buf, int len, ApduFrame* out, bool* isIFrame);
 /**
  * @brief       解析一个 APDU 帧
  *
- * @param[in]   {const uint8_t*} buf 原始字节流
- * @param[in]   {int} len buf 长度（字节）
- * @param[out]  {ApduFrame*} out 解析结果，内部缓冲区由调用方释放
- * @param[out]  {bool*} isIFrame 是否为 I 帧
+ * @param[in]   {buf} const uint8_t* 原始字节流
+ * @param[in]   {len} int buf 长度（字节）
+ * @param[out]  {out} ApduFrame* 解析结果，内部缓冲区由调用方释放
+ * @param[out]  {isIFrame} bool* 是否为 I 帧
  * @return      成功返回已消费字节数，失败返回 -1
  *        -     长度不足时返回 -2
  * @retval      0 帧结构合法但无有效数据
@@ -131,8 +131,8 @@ void skipHeader(const uint8_t* buf, size_t* offset);
 /**
  * @brief       跳过帧头并推进解析游标
  *
- * @param[in]   {const uint8_t*} buf 帧缓冲区
- * @param[in,out] {size_t*} offset 入参为当前偏移，出参为帧头之后的偏移
+ * @param[in]   {buf} const uint8_t* 帧缓冲区
+ * @param[in,out] {offset} size_t* 入参为当前偏移，出参为帧头之后的偏移
  * @return      none
  * @todo        none
  * @details     越界时 offset 保持原值不变。
@@ -148,7 +148,7 @@ void skipHeader(const uint8_t* buf, size_t* offset);
 /**
  * @brief       校验单个字节的起始标志
  *
- * @param[in]   {uint8_t} byte 待校验字节
+ * @param[in]   {byte} uint8_t 待校验字节
  * @return      校验结果码
  * @retval      CHK_OK 字节合法
  * @retval      CHK_BAD_START 起始字节不是 0x68
@@ -179,8 +179,8 @@ CheckResult checkStartByte(uint8_t byte);
 /**
  * @brief       编码 APCI 帧头
  *
- * @param[in]   {uint8_t} ctrl 控制域第 1 字节
- * @param[out]  {uint8_t*} out 输出缓冲区，需至少 6 字节
+ * @param[in]   {ctrl} uint8_t 控制域第 1 字节
+ * @param[out]  {out} uint8_t* 输出缓冲区，需至少 6 字节
  * @return      none
  * @todo        none
  * @details     none
@@ -227,7 +227,7 @@ signals:
     /**
      * @brief       收到完整 APDU 后发出
      *
-     * @param[in]   {const QByteArray&} apdu 完整 APDU 字节流
+     * @param[in]   {apdu} const QByteArray& 完整 APDU 字节流
      * @return      none
      * @todo        none
      * @details     由 Qt 元对象系统自动连接，勿手动调用。
@@ -241,7 +241,7 @@ signals:
     /**
      * @brief       从串口缓冲区取走一帧并解析
      *
-     * @param[in]   {const QByteArray&} data 新到达的字节流
+     * @param[in]   {data} const QByteArray& 新到达的字节流
      * @return      none
      * @todo        none
      * @details     内部维护半帧缓存，跨调用保留残余数据。
@@ -258,7 +258,7 @@ signals:
 | ` * @brief   $0` | 占位符未替换 | ` * @brief   解析一个 APDU 帧` |
 | ` * @file    $TM_FILENAME` | 占位符未替换 | ` * @file    frame_decoder.h` |
 | ` * @warning 无` | 空值未按规范写 | ` * @warning none` |
-| ` * @param int len` | 缺方向、缺大括号 | ` * @param[in]   {int} len 长度（字节）` |
+| ` * @param int len` | 缺方向、缺大括号 | ` * @param[in]   {len} int 长度（字节）` |
 | ` * @return` 留空 | 空标签 | ` * @return  none` |
 | `/* ... */` | 单星号不是 Doxygen 块 | `/** ... */` |
 | `///` 混用 | 与工程模板不一致 | 统一用 `/** */` 块 |

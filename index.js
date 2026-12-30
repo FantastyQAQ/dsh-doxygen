@@ -45,15 +45,16 @@ function parseFrontmatter(text) {
 }
 
 function apply(ctx) {
+  if (ctx.fiber?.signal?.aborted) return
   if (!existsSync(skillFile)) {
-    ctx.get('logger')?.warn?.(`[${name}] SKILL.md not found at ${skillFile}`)
+    ctx.logger?.warn?.(`[${name}] SKILL.md not found at ${skillFile}`)
     return
   }
 
   const { meta, body } = parseFrontmatter(readFileSync(skillFile, 'utf8'))
   const content = body.trimStart()
   if (!content) {
-    ctx.get('logger')?.warn?.(`[${name}] SKILL.md has no body`)
+    ctx.logger?.warn?.(`[${name}] SKILL.md has no body`)
     return
   }
 
@@ -71,32 +72,29 @@ function apply(ctx) {
     const report = probePython()
     envNote = buildSkillNote(report, base)
     if (!report.ok) {
-      ctx.get('logger')?.warn?.(`[${name}] Python 环境自检未通过（${report.status}）：${report.command}`)
+      ctx.logger?.warn?.(`[${name}] Python 环境自检未通过（${report.status}）：${report.command}`)
     }
   } catch (error) {
     // A probe failure must never take the plugin down: keep the skill usable and
     // let the agent run scripts/check_env.mjs itself.
-    ctx.get('logger')?.warn?.(`[${name}] Python 探测失败：${error?.message || error}`)
+    ctx.logger?.warn?.(`[${name}] Python 探测失败：${error?.message || error}`)
   }
 
-  // Registrations are effects: the registry keeps its layer entry on the
-  // dsh-skill context, so a bare register() call would outlive this plugin
-  // (HMR, disable/re-enable) and keep serving the old SKILL.md. Wrapping it in
-  // ctx.effect() gives the plugin its own disposer, as the contract requires.
-  return ctx.effect(() =>
-    ctx.skills.register({
-      name: meta.name || name,
-      description: meta.description || FALLBACK_DESCRIPTION,
-      ...(meta.whenToUse ? { whenToUse: meta.whenToUse } : {}),
-      content: envNote + resolved + content,
-      source: 'runtime',
-      resourceBase: { kind: 'directory', path: base },
-      metadata: {
-        package: 'dsh-doxygen',
-        bundled: ['SKILL.md', 'scripts', 'assets', 'references'],
-      },
-    }),
-  )
+  // ctx.skills.register() registers its own labelled effect
+  // ('skills.register()') on this context and returns that disposer, so the
+  // registration is owned by this plugin's scope and undone on unload/HMR.
+  return ctx.skills.register({
+    name: meta.name || name,
+    description: meta.description || FALLBACK_DESCRIPTION,
+    ...(meta.whenToUse ? { whenToUse: meta.whenToUse } : {}),
+    content: envNote + resolved + content,
+    source: 'runtime',
+    resourceBase: { kind: 'directory', path: base },
+    metadata: {
+      package: 'dsh-doxygen',
+      bundled: ['SKILL.md', 'scripts', 'assets', 'references'],
+    },
+  })
 }
 
 export { apply, inject, name }

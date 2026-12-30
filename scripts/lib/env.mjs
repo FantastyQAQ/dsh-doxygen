@@ -18,7 +18,10 @@ export const MODULES = ['tree_sitter', 'tree_sitter_cpp']
 
 // Printed as JSON by the probed interpreter: version, executable path and the
 // import status of both parser modules (a real import, so a broken compiled
-// extension is reported instead of a false success).
+// extension is reported instead of a false success). When both imports work,
+// also build a Language/Parser and parse a minimal sample, so a module whose
+// Python API is incompatible is reported as a failed probe instead of a false
+// "ok" that would only surface later inside parse_function.py.
 const PROBE_SOURCE = [
   'import json, sys',
   'report = {"version": "%d.%d.%d" % sys.version_info[:3],',
@@ -29,9 +32,35 @@ const PROBE_SOURCE = [
   '    except Exception as exc:',
   '        report["missing"].append(mod)',
   '        report["errors"][mod] = "%s: %s" % (type(exc).__name__, exc)',
+  'if not report["missing"]:',
+  '    try:',
+  '        import tree_sitter',
+  '        import tree_sitter_cpp',
+  '        raw = tree_sitter_cpp.language()',
+  '        try:',
+  '            language = tree_sitter.Language(raw)',
+  '        except TypeError:',
+  '            language = tree_sitter.Language(raw, "cpp")',
+  '        try:',
+  '            parser = tree_sitter.Parser(language)',
+  '        except TypeError:',
+  '            parser = tree_sitter.Parser()',
+  '            parser.set_language(language)',
+  '        tree = parser.parse(b"int probe(void) { return 0; }")',
+  '        if tree.root_node.has_error:',
+  '            raise ValueError("parser cannot parse a minimal C++ sample")',
+  '    except Exception as exc:',
+  '        report["missing"].append("tree_sitter (API)")',
+  '        report["errors"]["tree_sitter (API)"] = "%s: %s" % (type(exc).__name__, exc)',
   'report["version_ok"] = sys.version_info >= (3, 10)',
   'print(json.dumps(report))',
 ].join('\n')
+
+// Total budget for one probe across all candidates. Each candidate gets a
+// shorter timeout than the budget, so a missing PATH entry plus one hung
+// interpreter cannot block plugin activation for the whole candidate list.
+const CANDIDATE_TIMEOUT_MS = 3000
+const PROBE_BUDGET_MS = 8000
 
 const INSTALL_HINT = [
   '- 安装 Python 3.10+：https://www.python.org/downloads/',
@@ -75,10 +104,10 @@ function decode(buffer) {
 }
 
 /** Run one candidate: `-c PROBE_SOURCE`, parse the JSON line it prints. */
-function runCandidate({ command, args }) {
+function runCandidate({ command, args }, timeoutMs = CANDIDATE_TIMEOUT_MS) {
   const display = [command, ...args].join(' ')
   const result = spawnSync(command, [...args, '-c', PROBE_SOURCE], {
-    timeout: 8000,
+    timeout: timeoutMs,
     windowsHide: true,
     env: { ...process.env, PYTHONIOENCODING: 'utf-8', PYTHONUTF8: '1' },
   })
@@ -165,9 +194,12 @@ function usableRank(attempt) {
 export function probePython() {
   const attempts = []
   const found = []
+  const deadline = Date.now() + PROBE_BUDGET_MS
   let broken
   for (const candidate of pythonCandidates()) {
-    const attempt = runCandidate(candidate)
+    const remaining = deadline - Date.now()
+    if (attempts.length && remaining <= 0) break
+    const attempt = runCandidate(candidate, Math.min(CANDIDATE_TIMEOUT_MS, Math.max(1, remaining)))
     attempts.push(attempt)
     if (attempt.kind === 'found') {
       const { kind: _kind, ...facts } = attempt
@@ -228,7 +260,7 @@ export function summaryLine(report) {
 export function buildSkillNote(report, skillDir = '${SKILL_DIR}') {
   const check = `node "${skillDir}/scripts/check_env.mjs"`
   if (report.ok) {
-    return `> 环境自检（插件注册时执行）：✅ ${summaryLine(report)}。\n\n`
+    return `> 环境自检（插件注册时执行）：✅ ${summaryLine(report)}。\n> 下文示例命令中的 \`python\` 请替换为本机解释器命令：\`${report.command}\`。\n\n`
   }
 
   const lines = [`> 环境自检（插件注册时执行）：❌ ${summaryLine(report)}。`]

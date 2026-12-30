@@ -7,6 +7,8 @@ Windows Explorer and VS Code both read that file as UTF-8, and VS Code accepts
 plain JSON here (JSONC with comments is also tolerated).
 
 Dry run by default: nothing is written unless --apply is passed.
+Automatic IDE detection is Windows-only (it reads %APPDATA%); on other
+platforms pass --target <file> explicitly.
 
 Usage:
     python install_snippets.py                            # detect IDEs, show merge plan
